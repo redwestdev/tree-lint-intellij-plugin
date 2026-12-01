@@ -23,6 +23,7 @@ import com.intellij.openapi.vfs.newvfs.events.VFileMoveEvent
 import com.intellij.openapi.vfs.newvfs.events.VFilePropertyChangeEvent
 import com.intellij.openapi.wm.ToolWindowManager
 import com.intellij.util.Alarm
+import dev.redwest.treelint.runner.TreeLintConfigMissingException
 import dev.redwest.treelint.settings.TreeLintMode
 import dev.redwest.treelint.settings.TreeLintSettings
 import dev.redwest.treelint.settings.TreeLintSettingsListener
@@ -44,7 +45,7 @@ class TreeLintScanManager(private val project: Project) : Disposable {
     private val runningIndicator = AtomicReference<ProgressIndicator>()
 
     @Volatile
-    private var lastNotifiedError: String? = null
+    private var lastNotified: String? = null
 
     init {
         val connection = project.messageBus.connect(this)
@@ -152,7 +153,7 @@ class TreeLintScanManager(private val project: Project) : Disposable {
             }
 
             override fun onSuccess() {
-                lastNotifiedError = null
+                lastNotified = null
                 refreshProjectView()
                 val report = service.lastReport
                 if (settings.showToolWindowOnViolations && !report?.violations.isNullOrEmpty()) {
@@ -163,6 +164,20 @@ class TreeLintScanManager(private val project: Project) : Disposable {
             }
 
             override fun onThrowable(error: Throwable) {
+                if (error is TreeLintConfigMissingException) {
+                    // No config at all: not an error, do not report it. A manual
+                    // trigger still gets an informational heads-up.
+                    if (settings.mode == TreeLintMode.MANUAL) {
+                        notify(
+                            "Tree-lint",
+                            "No tree-lint configuration file found — create one with " +
+                                "`tree-lint init` or set it in the plugin settings.",
+                            NotificationType.INFORMATION,
+                        )
+                    }
+                    refreshProjectView()
+                    return
+                }
                 notifyError(error.message ?: error.javaClass.simpleName)
                 refreshProjectView()
             }
@@ -171,11 +186,16 @@ class TreeLintScanManager(private val project: Project) : Disposable {
     }
 
     private fun notifyError(message: String) {
-        if (message == lastNotifiedError) return
-        lastNotifiedError = message
+        notify("Tree-lint scan failed", message, NotificationType.ERROR)
+    }
+
+    private fun notify(title: String, message: String, type: NotificationType) {
+        val key = "$type: $message"
+        if (key == lastNotified) return
+        lastNotified = key
         NotificationGroupManager.getInstance()
             .getNotificationGroup("Tree-lint")
-            .createNotification("Tree-lint scan failed", message, NotificationType.ERROR)
+            .createNotification(title, message, type)
             .notify(project)
     }
 

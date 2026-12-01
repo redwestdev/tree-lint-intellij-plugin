@@ -10,6 +10,7 @@ import dev.redwest.treelint.model.TreeLintSeverity
 import dev.redwest.treelint.model.TreeLintViolation
 import dev.redwest.treelint.model.maxSeverity
 import dev.redwest.treelint.model.severityOf
+import dev.redwest.treelint.runner.TreeLintConfigMissingException
 import dev.redwest.treelint.runner.TreeLintRunner
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -54,6 +55,11 @@ class TreeLintService(private val project: Project) {
             }
             return report
         } catch (e: ProcessCanceledException) {
+            throw e
+        } catch (e: TreeLintConfigMissingException) {
+            // Nothing to scan: clear any previous results, keep lastError null
+            // so the tool window does not report a failure.
+            clearState()
             throw e
         } catch (e: Exception) {
             clearState()

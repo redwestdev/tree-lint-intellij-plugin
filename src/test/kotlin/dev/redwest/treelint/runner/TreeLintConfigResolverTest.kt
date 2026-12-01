@@ -54,4 +54,30 @@ class TreeLintConfigResolverTest {
 
         assertNull(TreeLintConfigResolver.findConfig(tempDir.toFile()))
     }
+
+    @Test
+    fun `resolveConfig uses the explicitly configured path even if the file does not exist`() {
+        val configured = "/somewhere/else/custom.config.json"
+
+        assertEquals(
+            configured,
+            TreeLintConfigResolver.resolveConfig(tempDir.toFile(), configured)?.path,
+        )
+    }
+
+    @Test
+    fun `resolveConfig auto-detects when nothing is configured`() {
+        Files.writeString(tempDir.resolve("tree-lint.config.yaml"), "root: []")
+
+        assertEquals(
+            tempDir.resolve("tree-lint.config.yaml").toFile().absolutePath,
+            TreeLintConfigResolver.resolveConfig(tempDir.toFile(), "")?.absolutePath,
+        )
+    }
+
+    @Test
+    fun `resolveConfig returns null when nothing is configured and nothing found`() {
+        assertNull(TreeLintConfigResolver.resolveConfig(tempDir.toFile(), ""))
+        assertNull(TreeLintConfigResolver.resolveConfig(tempDir.toFile(), "   "))
+    }
 }

@@ -21,4 +21,17 @@ object TreeLintConfigResolver {
         }
         return null
     }
+
+    /**
+     * Resolves the config for a scan: an explicitly configured path wins
+     * (even if the file does not exist yet — the CLI reports that), otherwise
+     * the config is auto-detected from [start] walking up the directory tree.
+     * Returns null when nothing is configured and nothing is found, in which
+     * case the scan is skipped.
+     */
+    fun resolveConfig(start: File, configuredPath: String): File? {
+        val configured = configuredPath.trim()
+        if (configured.isNotEmpty()) return File(configured)
+        return findConfig(start)
+    }
 }

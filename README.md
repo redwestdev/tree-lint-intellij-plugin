@@ -22,7 +22,7 @@ project structure violations right inside the IDE.
     shows the manual fields: `tree-lint` executable, Node.js executable,
     configuration file, and scan timeout.
 - **Checkboxes**: "Scan project on file save" and "Show the Tree-lint tool
-  window when violations are found".
+  window when violations are found" (off by default).
 - **Project view highlighting**: files and directories with violations — and
   **every parent folder up to the project root** — get a wavy underline in
   the severity color. Parents use the most severe descendant severity, and
@@ -36,7 +36,8 @@ project structure violations right inside the IDE.
 - JDK 21+ to build (Gradle downloads the toolchain automatically via Foojay).
 - Node.js 18+ on `PATH` (or an explicit path in the Manual mode settings).
 - A `tree-lint.config.*` in the project (created via `tree-lint init`); scans
-  are not possible without it and the plugin shows a message in that case.
+  are not possible without it. When no config is found the plugin skips the
+  scan silently (a manual scan shows an informational message instead).
 - A `tree-lint` version that supports `--report` (`@redwestdev/tree-lint`
   0.0.6+; see the contract below).
 

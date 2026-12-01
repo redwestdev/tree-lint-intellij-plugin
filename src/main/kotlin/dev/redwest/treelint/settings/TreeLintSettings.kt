@@ -24,7 +24,7 @@ class TreeLintSettings : PersistentStateComponent<TreeLintSettings.State> {
     data class State(
         var mode: TreeLintMode = TreeLintMode.AUTOMATIC,
         var scanOnSave: Boolean = true,
-        var showToolWindowOnViolations: Boolean = true,
+        var showToolWindowOnViolations: Boolean = false,
         var executablePath: String = "",
         var nodePath: String = "",
         var configPath: String = "",

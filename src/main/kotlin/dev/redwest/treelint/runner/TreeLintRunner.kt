@@ -9,14 +9,29 @@ import dev.redwest.treelint.model.TreeLintReport
 import dev.redwest.treelint.settings.TreeLintSettings
 import java.io.File
 
-class TreeLintException(message: String, cause: Throwable? = null) : RuntimeException(message, cause)
+open class TreeLintException(message: String, cause: Throwable? = null) : RuntimeException(message, cause)
+
+/**
+ * Thrown when there is no tree-lint config for the project at all: neither an
+ * explicitly configured path nor an auto-detected tree-lint.config.* file.
+ * The scan is skipped silently in this case.
+ */
+class TreeLintConfigMissingException :
+    TreeLintException("No tree-lint configuration file found")
 
 object TreeLintRunner {
     private val log = logger<TreeLintRunner>()
 
     fun scan(project: Project, indicator: ProgressIndicator): TreeLintReport {
         val basePath = project.basePath ?: throw TreeLintException("Project has no base path")
-        val command = buildCommand(basePath)
+        val state = TreeLintSettings.getInstance().state
+        val config = TreeLintConfigResolver.resolveConfig(File(basePath), state.configPath)
+        if (config == null) {
+            log.info("Skipping tree-lint scan: no configuration file found in $basePath")
+            throw TreeLintConfigMissingException()
+        }
+
+        val command = buildCommand(basePath, config)
         val output = CapturingProcessHandler(command).runProcessWithProgressIndicator(
             indicator,
             TreeLintSettings.getInstance().state.timeoutSeconds.coerceAtLeast(1) * 1000,
@@ -50,7 +65,7 @@ object TreeLintRunner {
         }
     }
 
-    private fun buildCommand(basePath: String): GeneralCommandLine {
+    private fun buildCommand(basePath: String, config: File): GeneralCommandLine {
         val state = TreeLintSettings.getInstance().state
         val resolved = CommandResolver.resolve(
             basePath = basePath,
@@ -71,9 +86,7 @@ object TreeLintRunner {
             command.addParameters("--config-path", configPath)
             log.info("tree-lint config (from settings): $configPath")
         } else {
-            TreeLintConfigResolver.findConfig(File(basePath))?.let {
-                log.info("tree-lint config (auto-detected): ${it.absolutePath}")
-            }
+            log.info("tree-lint config (auto-detected): ${config.absolutePath}")
         }
 
         log.info("Running tree-lint: ${command.commandLineString}")
