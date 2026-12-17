@@ -46,6 +46,12 @@ java {
 
 kotlin {
     jvmToolchain(21)
+    compilerOptions {
+        // Use JVM default methods instead of generating delegating bridges in implementing
+        // classes: the bridges call ToolWindowFactory's @ApiStatus.Internal default methods
+        // (getAnchor/getIcon/manage), which fails :verifyPlugin with INTERNAL_API_USAGES.
+        freeCompilerArgs.add("-Xjvm-default=all")
+    }
 }
 
 val changeNotesFromChangelog = providers.fileContents(layout.projectDirectory.file("CHANGELOG.md")).asText.map { markdown ->
